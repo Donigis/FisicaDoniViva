@@ -1,0 +1,9 @@
+{
+  "appId": "br.com.fisicaviva.app",
+  "appName": "Física Viva",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#141d1a",
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}

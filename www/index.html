@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Física Viva</title>
+  <meta name="claude:search" content="Física Viva é um laboratório de física interativo em português com cerca de 50 simulações animadas, do dia a dia (conta de luz, frenagem, café esfriando) até relatividade, órbitas e átomo de Bohr. Cada simulação tem controles deslizantes, resultados ao vivo, explicações em três níveis (criança, estudante, avançado), gráfico de sensibilidade e desafios. Inclui resolvedor de fórmulas, calculadora científica, conversor de unidades, ajuste de curvas, tabelas de constantes e glossário. Parece um caderno de laboratório em papel milimetrado com um visor de instrumento escuro.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-profile="student">
+  <a class="skip" href="#main">Pular para o conteúdo</a>
+  <header class="top">
+    <button class="icon-btn" id="menuBtn" aria-label="Abrir menu">☰</button>
+    <a class="brand" href="#inicio" aria-label="Física Viva, início">
+      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2.2"/><ellipse cx="20" cy="20" rx="18" ry="7" fill="none" stroke="var(--accent)" stroke-width="2.2" transform="rotate(-30 20 20)"/><circle cx="20" cy="20" r="4" fill="var(--accent)"/></svg>
+      <span><b>Física Viva</b><small><span id="modCount">50</span> simulações</small></span>
+    </a>
+    <button class="search-btn" id="searchBtn"><span>Buscar simulação ou ferramenta…</span><kbd>Ctrl K</kbd></button>
+    <div class="seg" id="profileSeg" role="group" aria-label="Seu perfil">
+      <button data-p="kid" title="Explicações simples">🧒<span> Criança</span></button>
+      <button data-p="student" title="Fórmulas e passo a passo">🎓<span> Estudante</span></button>
+      <button data-p="expert" title="Hipóteses, limites e gráficos">🔬<span> Avançado</span></button>
+    </div>
+    <a class="xp" id="xpChip" href="#conquistas" aria-label="Seu progresso"></a>
+  </header>
+
+  <div class="shell">
+    <aside class="side" id="side" aria-label="Navegação">
+      <nav class="side-tools">
+        <a class="nav-tool" href="#inicio">🏠 Início</a>
+        <a class="nav-tool" href="#biblioteca">🗂️ Biblioteca</a>
+        <a class="nav-tool" href="#resolvedor">🧮 Resolvedor</a>
+        <a class="nav-tool" href="#calculadora">🖩 Calculadora</a>
+        <a class="nav-tool" href="#conversor">⇄ Conversor</a>
+        <a class="nav-tool" href="#dados">📈 Lab. de dados</a>
+        <a class="nav-tool" href="#tabelas">📋 Tabelas</a>
+        <a class="nav-tool" href="#glossario">📖 Glossário</a>
+        <a class="nav-tool" href="#desafios">🎯 Desafios</a>
+        <a class="nav-tool" href="#conquistas">🏅 Conquistas</a>
+      </nav>
+      <div class="side-filter">
+        <input class="inp" id="sideQ" type="search" placeholder="Filtrar simulações…" aria-label="Filtrar simulações">
+        <div class="chips sm" id="sideLvl">
+          <button class="chip on" data-k="all">Todas</button><button class="chip" data-k="1" title="Iniciante">🧒</button><button class="chip" data-k="2" title="Estudante">🎓</button><button class="chip" data-k="3" title="Avançado">🔬</button>
+        </div>
+      </div>
+      <nav class="side-mods" id="navMods"></nav>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+    <main id="main" tabindex="-1">
+      <noscript><p class="band">Ative o JavaScript para usar o laboratório.</p></noscript>
+      <p class="band loading">Montando o laboratório…</p>
+    </main>
+  </div>
+
+  <div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Busca rápida">
+    <div class="pal-box"><input class="inp" id="palIn" placeholder="Digite: pêndulo, luz, órbita, conversor…" aria-label="Buscar"><div class="pal-list" id="palList"></div><p class="hint">↑ ↓ para navegar · Enter para abrir · Esc para fechar</p></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/legacy.js"></script>
+  <script src="js/legacy-meta.js"></script>
+  <script src="js/mod-mecanica.js"></script>
+  <script src="js/mod-eletro-ondas.js"></script>
+  <script src="js/mod-termo-astro.js"></script>
+  <script src="js/tools-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

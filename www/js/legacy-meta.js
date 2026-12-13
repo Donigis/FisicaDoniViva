@@ -1,0 +1,47 @@
+/* Física Viva — reclassifica os 20 módulos originais (área, nível, texto avançado). */
+'use strict';
+(function () {
+  const META = {
+    conta_luz: { cat: 1, level: 1, tryIt: 'Compare o chuveiro com a geladeira: qual gasta mais no mês?',
+      expert: 'Modelo de potência constante: E = ∫P dt ≈ P·Δt. Aparelhos com termostato (geladeira, ar-condicionado) operam com <em>ciclo de trabalho</em> d &lt; 1, logo E_real ≈ d·P·Δt — por isso o valor de “horas por dia” deve ser o tempo de compressor ligado. A tarifa real inclui bandeiras, ICMS/PIS/COFINS e custo de disponibilidade, que não escalam linearmente com o consumo. Em corrente alternada, a potência ativa é P = V_rms·I_rms·cos φ; o medidor cobra apenas a parcela ativa.' },
+    frenagem: { cat: 1, level: 1, tryIt: 'Dobre a velocidade e veja a distância de frenagem quadruplicar.',
+      expert: 'Hipóteses: desaceleração constante a = μg (pista plana, sem ABS saturado, sem transferência de carga). O termo v²/(2μg) vem do teorema trabalho-energia: μmg·d = ½mv². Em rampa de inclinação α, a = g(μ cos α ± sen α). O μ efetivo depende da velocidade, temperatura dos pneus e do ABS (que mantém o pneu perto do pico de atrito, μ_pico &gt; μ_cinético).' },
+    raio: { cat: 1, level: 1, tryIt: 'Conte “mil e um, mil e dois…” na próxima tempestade.',
+      expert: 'A velocidade do som no ar seco segue v = √(γRT/M) ≈ 331,3·√(1 + T/273,15) m/s; o modelo linear 331,3 + 0,606·T é sua expansão de 1ª ordem. Umidade aumenta levemente v (M efetivo menor). O tempo de chegada da luz (d/c) é desprezível. Gradientes de temperatura curvam as frentes de onda (refração acústica), por isso trovões distantes &gt; 15–20 km raramente são ouvidos.' },
+    alavanca: { cat: 1, level: 1, tryIt: 'Ache o braço mínimo para erguer o carro com só 25 kgf.',
+      expert: 'Equilíbrio de torques em torno do fulcro: Στ = 0 ⇒ F·d_F = P·d_C (forças perpendiculares à barra, barra sem massa). Com barra de massa m_b e centro de massa a distância x_cm do apoio, acrescente m_b·g·x_cm. Pelo princípio dos trabalhos virtuais, F·δs_F = P·δs_C: a vantagem mecânica se paga com deslocamento maior.' },
+    calorimetria: { cat: 1, level: 1, tryIt: 'Quanto tempo a mais leva a panela de macarrão em relação à xícara?',
+      expert: 'Q = m·c·ΔT supõe c constante e nenhuma perda. Na prática a eficiência η de um fogão a gás é ~40–55%, de indução ~85% e de chaleira elétrica ~90%: t_real = Q/(η·P). Para chegar ao vapor, some o calor latente L_v = 2,26 MJ/kg — vaporizar 1 kg exige 5,4× a energia de aquecê-lo de 0 a 100 °C. A altitude reduz o ponto de ebulição (~1 °C a cada 300 m).' },
+    pressao_agua: { cat: 1, level: 1, tryIt: 'Descubra a altura mínima para um chuveiro ter boa pressão.',
+      expert: 'Lei de Stevin: P = P₀ + ρgh (fluido incompressível em repouso). O resultado é pressão manométrica (sem P₀). Com escoamento, perdas de carga distribuídas (Darcy–Weisbach: h_f = f·(L/D)·v²/2g) e localizadas reduzem a pressão útil no ponto de uso — por isso tubulações longas e finas “roubam” pressão do chuveiro.' },
+    obliquo: { cat: 2, level: 2, tryIt: 'Teste 30° e 60°: o alcance é igual! Por quê?',
+      expert: 'Movimentos independentes: x = v₀cosθ·t; y = v₀senθ·t − ½gt². O alcance R = v₀²sen(2θ)/g é simétrico em torno de 45° (ângulos complementares dão o mesmo R). Com arrasto quadrático F = ½ρC_dAv², o ângulo ótimo cai para ~35–42° e a trajetória fica assimétrica (descida mais íngreme); não há solução analítica fechada — integra-se numericamente (RK4).' },
+    queda_livre: { cat: 2, level: 1, tryIt: 'Compare o celular com o vaso: mesmo tempo para a mesma altura?',
+      expert: 'Sem ar, t = √(2h/g) independe da massa (princípio de equivalência). Com arrasto quadrático, a velocidade tende à terminal v_t = √(2mg/(ρC_dA)) — cerca de 55 m/s para um paraquedista de bruços — e v(t) = v_t·tanh(gt/v_t). Para o Burj Khalifa, o resultado no vácuo (~460 km/h) é muito maior que o real.' },
+    planetas: { cat: 6, level: 1, tryIt: 'Em qual planeta você pularia mais alto que uma casa?',
+      expert: 'g = GM/R² na superfície (corpo esférico, sem rotação). Para planetas gasosos, “superfície” é o nível de 1 bar. A altura do pulo escala com 1/g porque a energia muscular ½mv₀² é a mesma: h = v₀²/(2g). Na realidade, em g baixo a mecânica do salto muda (tempo de contato maior), e a rotação reduz o peso aparente no equador (ω²R).' },
+    newton: { cat: 2, level: 2, tryIt: 'Coloque a montanha-russa a 35 m e veja quanta energia potencial ela guarda.',
+      expert: 'F = dp/dt; para massa constante, F = ma. Ec e Ep são independentes aqui: a conservação Em = cte só vale sem forças dissipativas, com Ep = mgh válida perto da superfície (para alturas grandes, Ep = −GMm/r). O trabalho da força resultante iguala ΔEc (teorema trabalho-energia).' },
+    ohm: { cat: 3, level: 2, tryIt: 'Use o preset de sobrecarga e veja o alerta de disjuntor.',
+      expert: 'V = RI vale para condutores ôhmicos (R independente de I) — LEDs e diodos não são ôhmicos: seguem I = I_s(e^{V/(nV_T)} − 1). R depende da temperatura: R = R₀[1 + α(T − T₀)]; o filamento de uma lâmpada tem R a quente ~10× maior que a frio. A potência dissipada P = I²R aquece o fio, por isso a bitola define a corrente máxima segura.' },
+    doppler: { cat: 4, level: 2, tryIt: 'Passe de 1200 km/h para 1300 km/h e quebre a barreira do som.',
+      expert: 'Fórmula geral (meio em repouso): f′ = f₀·(v ± v_obs)/(v ∓ v_fonte). Fonte e observador não são simétricos no som (há um meio), mas são na luz: f′ = f₀√((1+β)/(1−β)) (Doppler relativístico). Para v_fonte ≥ v_som, forma-se o cone de Mach com semiângulo sen α = 1/M. O desvio para o vermelho de galáxias usa a versão relativística/cosmológica.' },
+    snell: { cat: 4, level: 2, tryIt: 'Vá do vidro para o ar e aumente o ângulo até a reflexão total.',
+      expert: 'A lei de Snell decorre do princípio de Fermat (tempo mínimo) ou da continuidade da componente tangencial do vetor de onda. O índice depende do comprimento de onda (dispersão, n(λ) ≈ A + B/λ² — Cauchy), origem do arco-íris e do “fogo” do diamante. As frações refletida/transmitida seguem as equações de Fresnel; no ângulo de Brewster, tan θ_B = n₂/n₁, a luz refletida é totalmente polarizada.' },
+    gases: { cat: 5, level: 2, tryIt: 'Coloque o balão no freezer e veja a pressão cair.',
+      expert: 'PV = nRT ignora volume molecular e atrações. Para gases reais use van der Waals: (P + a n²/V²)(V − nb) = nRT; o desvio aparece em alta pressão/baixa temperatura (no cilindro de mergulho, Z = PV/nRT ≈ 1,0–1,1). Da teoria cinética: P = (1/3)ρ⟨v²⟩ e ⟨Ec⟩ = (3/2)k_BT por molécula, com v_rms = √(3RT/M).' },
+    empuxo: { cat: 5, level: 1, tryIt: 'Coloque ferro no mercúrio. Ele boia!',
+      expert: 'Princípio de Arquimedes: E = ρ_líq·V_sub·g, consequência do gradiente de pressão hidrostática integrado na superfície do corpo. Flutuação exige ρ_médio ≤ ρ_líq (navios de aço boiam pelo ar interno). Estabilidade depende da altura metacêntrica GM &gt; 0 — o corpo pode boiar e ainda assim virar.' },
+    relatividade: { cat: 7, level: 3, tryIt: 'Viaje a 99,9% de c por 1 ano. Quanto tempo passou na Terra?',
+      expert: 'Δt = γΔτ, com γ = (1 − β²)^(−1/2). O “paradoxo dos gêmeos” se resolve pela assimetria: só o viajante muda de referencial inercial (acelera). No GPS, a dilatação por velocidade atrasa os relógios ~7 µs/dia, enquanto a relatividade geral (potencial gravitacional menor) os adianta ~45 µs/dia: saldo ≈ +38 µs/dia, ou ~11 km/dia de erro se não corrigido.' },
+    emc2: { cat: 7, level: 2, tryIt: 'Quantas casas uma moeda de 1 real abasteceria?',
+      expert: 'E₀ = mc² é a energia de repouso; a relação completa é E² = (pc)² + (mc²)². Reações reais convertem só uma fração: fissão do U-235 ≈ 0,09% da massa, fusão D-T ≈ 0,38%, aniquilação matéria-antimatéria 100%. O “defeito de massa” nuclear Δm = Zm_p + Nm_n − M explica a energia de ligação.' },
+    buraco_negro: { cat: 6, level: 3, tryIt: 'Encolha a Terra até virar buraco negro: qual o tamanho?',
+      expert: 'Rₛ = 2GM/c² é o horizonte da solução de Schwarzschild (sem rotação nem carga). Rₛ ∝ M, logo a densidade média ρ ∝ 1/M²: buracos supermassivos têm densidade média menor que a da água. A órbita circular estável mais interna (ISCO) fica em 3Rₛ, a esfera de fótons em 1,5Rₛ. Hawking: T = ħc³/(8πGMk_B) — buracos pequenos evaporam.' },
+    escape: { cat: 6, level: 2, tryIt: 'Compare a Lua com Júpiter: por que é tão mais fácil sair da Lua?',
+      expert: 'De ½mv² − GMm/R = 0 ⇒ v_e = √(2GM/R) = √2·v_orbital(R). Independe da massa e da direção (ignorando atmosfera e rotação; lançar para leste no equador ganha ~0,46 km/s). Quando v_e → c, obtém-se R = 2GM/c² — coincidência newtoniana com o raio de Schwarzschild.' },
+    fotoeletrico: { cat: 7, level: 3, tryIt: 'Ache o maior comprimento de onda que ainda arranca elétrons do césio.',
+      expert: 'Einstein (1905): Ec_max = hf − φ, com frequência de corte f₀ = φ/h. Medindo o potencial de corte V₀ = Ec_max/e em função de f, a inclinação dá h/e (Millikan, 1916). A intensidade altera só o número de fotoelétrons, não sua energia máxima — evidência decisiva da quantização da luz.' }
+  };
+  FV.legacy.forEach(m => { Object.assign(m, META[m.id] || {}); FV.register(m); });
+})();
