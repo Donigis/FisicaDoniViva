@@ -1,79 +1,64 @@
-# Física Viva — app para celular (Android)
+# Física Viva
 
-Esta pasta é o app de celular do Física Viva. Ela já contém uma cópia do site em `www/`
-e é compilada automaticamente pelo **GitHub Actions**, sem precisar de Android Studio no seu computador.
+Laboratório de física em português para o celular: 74 simulações interativas, 103 perguntas do dia a dia
+com a conta feita, experimentos caseiros, jogo de mito ou verdade, trilhas temáticas, resolvedor de
+fórmulas e medições com os sensores do aparelho.
 
-## Como compilar no GitHub
+## Baixar e instalar
 
-1. Crie um repositório novo no GitHub (pode ser privado), por exemplo `fisica-viva-celular`.
-2. Envie **o conteúdo desta pasta `celular/`** como raiz do repositório
-   (a pasta `.github` precisa ficar na raiz do repositório para o GitHub encontrar o workflow).
-   - Pelo site: em *Add file → Upload files*, arraste tudo o que está dentro de `celular/`
-     (ative a exibição de arquivos ocultos no Windows para ver a pasta `.github`).
-   - Ou pelo Git:
-     ```
-     cd celular
-     git init -b main
-     git add .
-     git commit -m "App Física Viva para celular"
-     git remote add origin https://github.com/SEU-USUARIO/fisica-viva-celular.git
-     git push -u origin main
-     ```
-3. Abra a aba **Actions** do repositório. A compilação “Compilar app Android” começa sozinha (≈ 5 minutos).
-4. Quando terminar, clique na execução e baixe **FisicaViva-android** em *Artifacts*.
-   Dentro do zip está `FisicaViva-debug.apk`.
-5. Copie o APK para o celular e instale (o Android pedirá para permitir “instalar apps desconhecidos”).
+1. No celular, abra a página **Releases** deste repositório e toque em **FisicaViva.apk**.
+2. Abra o arquivo baixado e permita “instalar apps desconhecidos” quando o Android pedir.
 
-Para rodar de novo sem mudar nada: *Actions → Compilar app Android → Run workflow*.
+Se a versão 1.0 já estiver instalada, desinstale-a antes: a assinatura mudou. Depois disso, cada versão nova
+entra por cima da anterior e mantém o progresso.
 
-### Publicar uma versão em Releases
+O app funciona sem internet. O microfone só é pedido na tela *Sensores → Som* e o áudio não sai do aparelho.
 
-Crie uma tag que comece com `v` (ex.: `v1.0.0`). O workflow anexa os arquivos à página *Releases*.
-Antes, aumente `"version"` no `package.json`; ela vira o *versionName* do app.
+## Como o APK é gerado
 
-## Atualizar o app quando o site mudar
+O GitHub Actions (`.github/workflows/android.yml`) compila a cada envio para `main`:
+testa os cálculos, cria o projeto Android com o Capacitor, compila e publica o APK em *Releases*
+com a versão escrita em `package.json`. Para compilar de novo sem mudar nada:
+*Actions → Compilar app Android → Run workflow*.
+
+## Mudar o app
 
 O site original fica na pasta-mãe (`FisicaViva/index.html`, `css/`, `js/`). Depois de alterá-lo:
 
 ```
 cd celular
 npm run sync-web
+npm test
 ```
 
-Isso copia o site para `celular/www/`. Envie as mudanças ao GitHub e um novo APK é gerado.
+`sync-web` copia o site para `www/` e regenera `FisicaViva.html` (versão em arquivo único, para abrir no computador).
+Aumente `"version"` no `package.json` e envie ao GitHub.
 
-## Versão assinada para a Play Store (opcional)
+| Arquivo | Para que serve |
+|---|---|
+| `www/js/core.js` | constantes, formatação e registro dos módulos |
+| `www/js/mod-*.js`, `legacy*.js` | as simulações (`compute` calcula, `draw` desenha) |
+| `www/js/curiosidades.js` | curiosidades, experimentos, mitos, trilhas |
+| `www/js/views-extra.js` | telas de curiosidades, sensores, mitos e trilhas |
+| `www/js/app.js` | navegação, gráficos, desafios e ferramentas |
+| `scripts/testar.js` | testes: cálculo, desenho, valores de referência e links |
+| `scripts/preparar-android.js` | versão, permissões e assinatura do projeto Android |
+| `scripts/sync-web.js` | copia o site da pasta-mãe para `www/` |
+| `assets/` | ícone e tela de abertura |
 
-O APK de teste (debug) serve para instalar à mão. Para a Play Store é preciso um arquivo assinado (`.aab`).
-Crie uma chave uma única vez (precisa do Java instalado) e **guarde-a bem: sem ela você não consegue atualizar o app na loja**:
+A pasta `android/` não fica no repositório: o GitHub a cria a cada compilação.
+
+## Sobre a assinatura
+
+`chave-teste.jks` é uma chave **de teste** com senha pública (`android`), criada na primeira compilação para que as
+atualizações funcionem. Ela serve para instalar à mão, não para a Play Store. Instale apenas APKs baixados daqui.
+
+Para a Play Store, crie uma chave própria e **guarde-a bem**:
 
 ```
 keytool -genkey -v -keystore fisicaviva.keystore -alias fisicaviva -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-No GitHub, em *Settings → Secrets and variables → Actions*, cadastre:
-
-| Segredo | Valor |
-|---|---|
-| `ANDROID_KEYSTORE_BASE64` | conteúdo do keystore em base64 (PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("fisicaviva.keystore"))`) |
-| `ANDROID_KEYSTORE_PASSWORD` | senha do keystore |
-| `ANDROID_KEY_ALIAS` | `fisicaviva` |
-| `ANDROID_KEY_PASSWORD` | senha da chave |
-
-Com os segredos cadastrados, cada compilação gera também `FisicaViva.apk` e `FisicaViva.aab` assinados.
-O arquivo `.keystore` nunca deve ir para o repositório (o `.gitignore` já o bloqueia).
-
-## O que tem aqui
-
-| Arquivo | Para que serve |
-|---|---|
-| `www/` | cópia do site que roda dentro do app |
-| `capacitor.config.json` | nome do app (`Física Viva`) e identificador (`br.com.fisicaviva.app`) |
-| `assets/` | ícone e tela de abertura; os tamanhos do Android são gerados na compilação |
-| `scripts/sync-web.js` | copia o site da pasta-mãe para `www/` |
-| `scripts/gerar-icones.ps1` | redesenha os PNGs de `assets/` a partir do logo |
-| `.github/workflows/android.yml` | receita de compilação usada pelo GitHub |
-
-A pasta `android/` não fica no repositório: o GitHub a cria a cada compilação com o Capacitor.
-
-Observação: as fontes do site vêm do Google Fonts. Sem internet, o app funciona normalmente, mas com as fontes padrão do celular.
+Em *Settings → Secrets and variables → Actions*, cadastre `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`. Cada compilação passa a gerar também `FisicaViva-loja.apk` e
+`FisicaViva-loja.aab`. Esse arquivo `.keystore` nunca deve ir para o repositório (o `.gitignore` já o bloqueia).
