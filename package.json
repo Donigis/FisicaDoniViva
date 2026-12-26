@@ -1,10 +1,11 @@
 {
   "name": "fisica-viva-celular",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Física Viva para celular (Android), empacotado com Capacitor.",
   "private": true,
   "scripts": {
     "sync-web": "node scripts/sync-web.js",
+    "test": "node scripts/testar.js",
     "android:add": "cap add android",
     "android:icons": "capacitor-assets generate --android",
     "android:sync": "cap sync android",

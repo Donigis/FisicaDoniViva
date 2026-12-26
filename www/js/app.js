@@ -8,10 +8,13 @@
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const hashOf = id => 'm-' + id.replace(/_/g, '-');
   const idOfHash = h => FV.modules.find(m => hashOf(m.id) === h);
+  /* Busca sem diferenciar acentos nem maiúsculas: “pendulo” acha “Pêndulo”. */
+  const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const haystack = m => norm(`${m.title} ${m.subtitle} ${m.keywords || ''} ${CATEGORIES[m.cat].name}`);
 
   /* ---------------- Armazenamento local ---------------- */
   const KEY = 'fisicaviva.v2';
-  const blank = () => ({ profile: 'student', fav: [], visited: {}, xp: 0, quiz: { ok: 0, total: 0, streak: 0, best: 0 }, saved: {}, flags: {}, ach: {}, last: null, values: {} });
+  const blank = () => ({ profile: 'student', fav: [], visited: {}, xp: 0, quiz: { ok: 0, total: 0, streak: 0, best: 0 }, saved: {}, flags: {}, ach: {}, last: null, values: {}, curio: {}, exp: {}, myth: { ok: 0, total: 0 }, days: { last: '', n: 0, best: 0 }, theme: 'auto' });
   let store = blank();
   try { const raw = JSON.parse(localStorage.getItem(KEY) || '{}'); store = Object.assign(blank(), raw); store.quiz = Object.assign(blank().quiz, raw.quiz || {}); } catch (e) { /* sem armazenamento */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* ignora */ } };
@@ -97,8 +100,8 @@
 
   /* ---------------- Barra lateral ---------------- */
   function renderSidebar() {
-    const q = S.sideQuery.trim().toLowerCase();
-    const match = m => (S.sideLevel === 'all' || String(m.level) === S.sideLevel) && (!q || (m.title + ' ' + m.subtitle + ' ' + (m.keywords || '') + ' ' + CATEGORIES[m.cat].name).toLowerCase().includes(q));
+    const q = norm(S.sideQuery);
+    const match = m => (S.sideLevel === 'all' || String(m.level) === S.sideLevel) && (!q || haystack(m).includes(q));
     let html = '';
     const favs = FV.modules.filter(m => store.fav.includes(m.id) && match(m));
     if (favs.length) html += group('Favoritos', '#d6a100', favs);
@@ -108,19 +111,25 @@
       return `<div class="nav-group"><div class="nav-cat"><i style="background:${color}"></i>${esc(name)}</div>` + items.map(m =>
         `<a class="nav-item${S.mod && S.mod.id === m.id ? ' on' : ''}" href="#${hashOf(m.id)}" style="--c:${CATEGORIES[m.cat].color}"><span class="ni-ic">${m.icon}</span><span class="ni-t">${esc(m.title)}</span><span class="ni-l" title="${LEVELS[m.level].name}">${'●'.repeat(m.level)}</span>${store.visited[m.id] ? '<span class="ni-v" title="Visitado">✓</span>' : ''}</a>`).join('') + '</div>';
     }
-    $$('.nav-tool').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + currentRoute()));
+    const cur = currentRoute().split('/')[0], tab = { inicio: 'inicio', curiosidades: 'curiosidades', experimentos: 'curiosidades', mitos: 'curiosidades', sensores: 'sensores', desafios: 'desafios', conquistas: 'desafios' }[cur] || 'biblioteca';
+    $$('.nav-tool').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur));
+    $$('.tabbar a').forEach(a => { const on = a.getAttribute('href') === '#' + tab; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   }
   const currentRoute = () => decodeURIComponent(location.hash.slice(1)) || 'inicio';
   function closeMenu() { document.body.classList.remove('menu-open'); }
 
   /* ---------------- Roteamento ---------------- */
   const VIEWS = { inicio: viewHome, biblioteca: viewLibrary, resolvedor: viewSolver, calculadora: viewCalc, conversor: viewConverter, dados: viewData, tabelas: viewTables, glossario: viewGlossary, desafios: viewChallenges, conquistas: viewAchievements };
+  let leaving = [];
+  const extra = FV.extraViews({ $, $$, esc, pick, shuffle, addXP, save, flag, toast, copyText, norm, S, confetti, link: id => '#' + hashOf(id), onLeave: fn => leaving.push(fn), get store() { return store; } });
+  Object.assign(VIEWS, extra.views);
   function route() {
-    const r = currentRoute(); const main = $('#main');
-    stopScreen(); S.mod = null;
+    const [r, arg] = currentRoute().split('/'); const main = $('#main');
+    leaving.splice(0).forEach(fn => { try { fn(); } catch (e) { /* sensor já desligado */ } });
+    stopScreen(); S.mod = null; clearInterval(S.factTimer);
     const m = idOfHash(r);
     if (m) viewModule(m, main);
-    else (VIEWS[r] || viewHome)(main);
+    else (VIEWS[r] || viewHome)(main, arg);
     renderSidebar(); closeMenu();
     main.focus({ preventScroll: true }); window.scrollTo(0, 0);
   }
@@ -132,7 +141,7 @@
   }
   function viewHome(main) {
     const day = Math.floor(Date.now() / 864e5), daily = FV.modules[day % FV.modules.length], last = store.last && FV.byId[store.last];
-    const trail = lvl => FV.modules.filter(m => m.level === lvl);
+    const curioDay = CURIOS[(day * 37) % CURIOS.length];
     const visitedN = Object.keys(store.visited).length;
     const showcase = SHOWCASE.map(id => FV.byId[id]).filter(Boolean);
     main.innerHTML = `
@@ -144,9 +153,9 @@
         <p class="lead">Do “por que o trovão demora?” até buracos negros. Mexa nos controles, veja a física acontecer na hora e entenda no seu nível.</p>
         <div class="stats">
           <div><b data-count="${FV.modules.length}">0</b><span>simulações ao vivo</span></div>
-          <div><b data-count="7">0</b><span>áreas da física</span></div>
+          <div><b data-count="${CURIOS.length}">0</b><span>perguntas do dia a dia</span></div>
           <div><b data-count="${FORMULAS.length}">0</b><span>fórmulas no resolvedor</span></div>
-          <div><b data-count="3">0</b><span>níveis de explicação</span></div>
+          <div><b data-count="${EXPERIMENTS.length}">0</b><span>experimentos em casa</span></div>
         </div>
         <div class="who">
           <button class="who-b" data-p="kid"><i>🧒</i><b>Sou criança ou curioso</b><span>Explicações simples e experimentos do dia a dia</span></button>
@@ -159,9 +168,14 @@
       <div class="row2">
         ${last ? `<a class="pill-card" href="#${hashOf(last.id)}"><small>Continuar de onde parou</small><b>${last.icon} ${esc(last.title)}</b></a>` : `<a class="pill-card" href="#${hashOf('conta_luz')}"><small>Comece por aqui</small><b>⚡ Quanto custa o seu chuveiro?</b></a>`}
         <a class="pill-card" href="#${hashOf(daily.id)}"><small>Experimento do dia</small><b>${daily.icon} ${esc(daily.title)}</b></a>
-        <a class="pill-card" href="#desafios"><small>Desafio rápido</small><b>🎯 ${store.quiz.ok} acertos · recorde ${store.quiz.best} seguidos</b></a>
-        <a class="pill-card" href="#conquistas"><small>Seu progresso</small><b>🏅 ${visitedN}/${FV.modules.length} módulos · ${Object.keys(store.ach).length}/${ACHIEVEMENTS.length} conquistas</b></a>
+        <a class="pill-card" href="#curiosidades/${curioDay.id}"><small>Pergunta do dia</small><b>${curioDay.icon} ${esc(curioDay.q)}</b></a>
+        <a class="pill-card" href="#conquistas"><small>Seu progresso</small><b>🔥 ${store.days.n} ${store.days.n === 1 ? 'dia' : 'dias seguidos'} · ${visitedN}/${FV.modules.length} módulos · ${Object.keys(store.ach).length}/${ACHIEVEMENTS.length} conquistas</b></a>
       </div>
+    </section>
+    <section class="band reveal">
+      <div class="sec-head"><h2>Onde a física está agora?</h2><p>Escolha um lugar e descubra o porquê das coisas, com a conta feita.</p></div>
+      <div class="places">${Object.entries(PLACES).map(([k, [ic, n, c]]) => { const l = CURIOS.filter(x => x.place === k); return `<a class="place" href="#curiosidades/${k}" style="--c:${c}"><i>${ic}</i><b>${n}</b><span>${l.filter(x => store.curio[x.id]).length}/${l.length} lidas</span></a>`; }).join('')}</div>
+      <div class="row2 mt"><a class="pill-card" href="#experimentos"><small>Mãos na massa</small><b>🧪 ${EXPERIMENTS.length} experimentos em casa</b></a><a class="pill-card" href="#mitos"><small>Jogo rápido</small><b>🕵️ Mito ou verdade?</b></a><a class="pill-card" href="#sensores"><small>Meça com o celular</small><b>📡 Laboratório de bolso</b></a></div>
     </section>
     <section class="band reveal">
       <div class="sec-head"><h2>Vitrine ao vivo</h2><p>Estas simulações estão rodando agora. Clique em qualquer uma para entrar e mexer.</p></div>
@@ -171,8 +185,8 @@
       <div class="fact"><span class="fact-k">💡 Você sabia?</span><p id="factTxt" aria-live="polite"></p><div class="fact-nav"><button class="sbtn" id="factPrev" aria-label="Curiosidade anterior">‹</button><button class="sbtn" id="factNext" aria-label="Próxima curiosidade">›</button></div></div>
     </section>
     <section class="band reveal">
-      <h2>Trilhas por nível</h2>
-      <div class="trails">${[1, 2, 3].map(l => `<div class="trail${store.profile === ['', 'kid', 'student', 'expert'][l] ? ' mine' : ''}"><h3>${LEVELS[l].icon} ${LEVELS[l].name}</h3><p>${LEVELS[l].tag}</p><ol>${trail(l).map(m => `<li class="${store.visited[m.id] ? 'done' : ''}"><a href="#${hashOf(m.id)}">${m.icon} ${esc(m.title)}</a></li>`).join('')}</ol></div>`).join('')}</div>
+      <div class="sec-head"><h2>Trilhas</h2><p><a href="#trilhas">Ver as ${ROUTES.length} trilhas e os níveis →</a></p></div>
+      <div class="routes">${ROUTES.slice(0, 3).map(extra.routeCard).join('')}</div>
     </section>
     <section class="band reveal">
       <h2>Áreas da física</h2>
@@ -196,7 +210,7 @@
     showFact(0); restartFacts();
     observeReveal(main);
   }
-  const SHOWCASE = ['dupla_fenda', 'orbitas', 'coulomb', 'estrelas', 'cordas', 'pendulo', 'bohr', 'quique'];
+  const SHOWCASE = ['arco_iris', 'orbitas', 'magnus', 'cinto', 'duracao_dia', 'pendulo', 'bohr', 'garrafa'];
   const CAT_ICON = { 1: '🏠', 2: '🏎️', 3: '⚡', 4: '🌈', 5: '🔥', 6: '🪐', 7: '⚛️' };
   let revealIO = null;
   function observeReveal(root) {
@@ -213,6 +227,11 @@
     ['tabelas', '📋', 'Constantes & tabelas', 'CODATA, Sistema Solar, materiais, prefixos'],
     ['glossario', '📖', 'Glossário', `${GLOSSARY.length} termos explicados de forma simples`],
     ['desafios', '🎯', 'Desafios', 'Perguntas geradas a partir das simulações'],
+    ['curiosidades', '❓', 'Por quê? Curiosidades', `${CURIOS.length} perguntas do dia a dia com a conta feita`],
+    ['experimentos', '🧪', 'Experimentos em casa', `${EXPERIMENTS.length} roteiros com materiais simples`],
+    ['sensores', '📡', 'Laboratório de bolso', 'Meça com o acelerômetro e o microfone'],
+    ['mitos', '🕵️', 'Mito ou verdade', `${MYTHS.length} afirmações para desmentir ou confirmar`],
+    ['trilhas', '🥾', 'Trilhas', `${ROUTES.length} caminhos temáticos de estudo`],
     ['conquistas', '🏅', 'Conquistas', 'XP, nível e medalhas']
   ];
 
@@ -224,8 +243,8 @@
       <div class="chips" id="libCat"><button class="chip${!S.libCat ? ' on' : ''}" data-k="0">Todas as áreas</button>${Object.entries(CATEGORIES).map(([k, c]) => `<button class="chip${S.libCat === +k ? ' on' : ''}" data-k="${k}" style="--c:${c.color}">${c.short}</button>`).join('')}</div></div>
       <div class="grid" id="libGrid"></div></section>`;
     const draw = () => {
-      const q = S.libQuery.toLowerCase();
-      const list = FV.modules.filter(m => (!S.libCat || m.cat === S.libCat) && (S.libLevel === 'all' || String(m.level) === S.libLevel) && (!q || (m.title + m.subtitle + (m.keywords || '')).toLowerCase().includes(q)));
+      const q = norm(S.libQuery);
+      const list = FV.modules.filter(m => (!S.libCat || m.cat === S.libCat) && (S.libLevel === 'all' || String(m.level) === S.libLevel) && (!q || haystack(m).includes(q)));
       $('#libGrid').innerHTML = list.map(moduleCard).join('') || '<p class="empty">Nenhum módulo com esses filtros.</p>';
     };
     $('#libQ').oninput = e => { S.libQuery = e.target.value; draw(); };
@@ -242,7 +261,8 @@
     document.documentElement.style.setProperty('--accent-ink', c.ink);
     if (!store.visited[m.id]) { store.visited[m.id] = Date.now(); addXP(5); }
     store.last = m.id; save();
-    const related = FV.modules.filter(x => x.cat === m.cat && x.id !== m.id).slice(0, 6);
+    const same = FV.modules.filter(x => x.cat === m.cat && x.id !== m.id), at = FV.modules.indexOf(m);
+    const related = same.slice().sort((a, b) => ((FV.modules.indexOf(a) - at + 999) % 999) - ((FV.modules.indexOf(b) - at + 999) % 999)).slice(0, 6), why = CURIOS.filter(x => x.mod === m.id);
     main.innerHTML = `
     <article class="mod" style="--c:${c.color}">
       <header class="mod-head">
@@ -252,6 +272,7 @@
           <div class="acts">
             <button class="ibtn" id="bFav" aria-pressed="${store.fav.includes(m.id)}" title="Favoritar">${store.fav.includes(m.id) ? '★' : '☆'}<span> Favorito</span></button>
             <button class="ibtn" id="bCopy" title="Copiar entradas e resultados">⧉<span> Copiar resultados</span></button>
+            ${m.tone ? '<button class="ibtn keep" id="bTone" title="Ouvir a frequência calculada">🔊<span> Ouvir este som</span></button>' : ''}
             <button class="ibtn" id="bLink" title="Copiar link deste módulo">🔗<span> Link</span></button>
             <button class="ibtn" id="bReset" title="Voltar aos valores padrão">↺<span> Padrão</span></button>
           </div></div>
@@ -275,9 +296,12 @@
         <button role="tab" data-t="entenda">📘 Entenda</button><button role="tab" data-t="grafico">📈 Gráfico</button><button role="tab" data-t="desafio">🎯 Desafio</button>
       </div>
       <div class="tabpanel" id="tabpanel"></div>
+      ${why.length ? `<section class="related"><h2>Isso explica…</h2><div class="curs" id="modCur">${why.map(x => extra.curioCard(x)).join('')}</div></section>` : ''}
       ${related.length ? `<section class="related"><h2>Mais em ${esc(c.name)}</h2><div class="grid">${related.map(moduleCard).join('')}</div></section>` : ''}
     </article>`;
     renderPresets(); renderControls(); update();
+    if (why.length) extra.wireCurios($('#modCur'));
+    if (m.tone) $('#bTone').onclick = () => { const f = m.tone(valuesFor(m)); if (!FV.audio.beep(f)) toast(`${fmtNum(f, 0)} Hz: fora do que o alto-falante toca`); };
     $('#bFav').onclick = () => { const i = store.fav.indexOf(m.id); i >= 0 ? store.fav.splice(i, 1) : store.fav.push(m.id); checkAch(); save(); $('#bFav').innerHTML = `${i >= 0 ? '☆' : '★'}<span> Favorito</span>`; $('#bFav').setAttribute('aria-pressed', String(i < 0)); renderSidebar(); };
     $('#bCopy').onclick = () => copyText(summaryText(), 'Resultados copiados!');
     $('#bLink').onclick = () => copyText(location.href.split('#')[0] + '#' + hashOf(m.id), 'Link copiado!');
@@ -375,7 +399,7 @@
     if (!outs.find(o => o.i === S.gy)) S.gy = outs[0].i;
     p.innerHTML = `<div class="gctl"><label>Eixo x <select class="inp" id="gx">${ranges.map(c => `<option value="${c.key}"${c.key === S.gx ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select></label>
       <label>Eixo y <select class="inp" id="gy">${outs.map(o => `<option value="${o.i}"${o.i === S.gy ? ' selected' : ''}>${esc(o.r.label)}</option>`).join('')}</select></label>
-      <span class="ghint">Varre o eixo x mantendo os outros controles fixos. Passe o mouse para ler valores.</span></div>
+      <span class="ghint">Varre o eixo x mantendo os outros controles fixos. Toque ou passe o mouse para ler valores.</span></div>
       <div class="fig"><canvas id="gcan"></canvas><div class="gtip" id="gtip"></div></div>`;
     $('#gx').onchange = e => { S.gx = e.target.value; drawGraph(); };
     $('#gy').onchange = e => { S.gy = +e.target.value; drawGraph(); };
@@ -414,13 +438,13 @@
     if (cp) { g.fillStyle = acc; g.beginPath(); g.arc(X(v[c.key]), Y(cp.n), 6, 0, 7); g.fill(); g.strokeStyle = cssVar('--bg'); g.lineWidth = 2; g.stroke(); }
     g.fillStyle = mut; g.textAlign = 'left'; g.fillText(`${S.out.results[S.gy].label}${unit ? ' (' + unit + ')' : ''}${logY ? ' — escala log' : ''}`, L + 4, T + 12);
     const tip = $('#gtip');
-    can.onmousemove = e => {
+    can.onpointermove = can.onpointerdown = e => {
       const rect = can.getBoundingClientRect(), mx = e.clientX - rect.left; if (mx < L || mx > W - R) { tip.style.opacity = 0; return; }
       const best = pts.reduce((a, p) => Math.abs(X(p[0]) - mx) < Math.abs(X(a[0]) - mx) ? p : a);
       tip.style.opacity = 1; tip.style.left = Math.min(W - 150, X(best[0]) + 10) + 'px'; tip.style.top = Math.max(0, Y(best[1]) - 40) + 'px';
       tip.textContent = `x = ${fmtSig(best[0], 4)} ${c.unit || ''} → y = ${fmtSig(best[1], 4)} ${unit}`;
     };
-    can.onmouseleave = () => { tip.style.opacity = 0; };
+    can.onpointerleave = () => { tip.style.opacity = 0; };
   }
 
   /* ---------- Gerador de desafios ---------- */
@@ -562,7 +586,7 @@
       <div class="sv-r" id="fOut" aria-live="polite"></div></div></section>`;
     const sel = $('#fSel'); sel.value = String(S.fIdx || 0);
     const draw = () => {
-      const i = +sel.value; S.fIdx = i; const f = FORMULAS[i], mem = solverMem[i] || (solverMem[i] = { unk: f.vars[0].key, vals: Object.fromEntries(f.vars.map(x => [x.key, x.def])) });
+      const i = +sel.value; S.fIdx = i; const f = FORMULAS[i], mem = solverMem[i] || (solverMem[i] = { unk: (f.vars.find(x => x.def === null) || f.vars[0]).key, vals: Object.fromEntries(f.vars.map(x => [x.key, x.def])) });
       $('#fTxt').textContent = f.text;
       $('#fVars').innerHTML = f.vars.map(x => `<div class="fv${mem.unk === x.key ? ' unk' : ''}"><label class="radio"><input type="radio" name="unk" value="${x.key}"${mem.unk === x.key ? ' checked' : ''}> descobrir</label><label class="cl" for="fv_${x.key}">${esc(x.label)}${x.unit ? ` <small>(${esc(x.unit)})</small>` : ''}</label><input class="inp" id="fv_${x.key}" data-k="${x.key}" inputmode="decimal" value="${mem.unk === x.key ? '' : (mem.vals[x.key] ?? '')}"${mem.unk === x.key ? ' disabled placeholder="?"' : ''}></div>`).join('');
       solve();
@@ -754,7 +778,7 @@
   function viewGlossary(main) {
     flag('glossary');
     main.innerHTML = `<section class="band"><h1 class="page-t">📖 Glossário da física</h1><input class="inp" type="search" id="gQ" placeholder="Buscar termo…" aria-label="Buscar termo"><dl class="gloss" id="gL"></dl></section>`;
-    const draw = q => { q = (q || '').toLowerCase(); $('#gL').innerHTML = GLOSSARY.filter(([t, d]) => !q || (t + d).toLowerCase().includes(q)).map(([t, d, m]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}${m && FV.byId[m] ? ` <a href="#${hashOf(m)}">Ver em ação: ${FV.byId[m].icon} ${esc(FV.byId[m].title)} →</a>` : ''}</dd></div>`).join('') || '<p class="empty">Nenhum termo.</p>'; };
+    const draw = q => { q = norm(q || ''); $('#gL').innerHTML = GLOSSARY.filter(([t, d]) => !q || norm(t + ' ' + d).includes(q)).map(([t, d, m]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}${m && FV.byId[m] ? ` <a href="#${hashOf(m)}">Ver em ação: ${FV.byId[m].icon} ${esc(FV.byId[m].title)} →</a>` : ''}</dd></div>`).join('') || '<p class="empty">Nenhum termo.</p>'; };
     $('#gQ').oninput = e => draw(e.target.value); draw('');
   }
 
@@ -778,13 +802,13 @@
     const r = rankOf(store.xp);
     main.innerHTML = `<section class="band"><h1 class="page-t">🏅 Conquistas</h1>
       <div class="rank"><div><small>Seu título</small><b>${esc(r.name)}</b><span>Nível ${r.lvl} · ${store.xp} XP</span></div><div class="rbar"><i style="width:${clamp((store.xp - r.from) / (r.to - r.from) * 100, 0, 100)}%"></i></div><span class="hint">${r.to - store.xp} XP para o próximo nível</span></div>
-      <div class="row2"><div class="pill-card"><small>Módulos explorados</small><b>${Object.keys(store.visited).length} / ${FV.modules.length}</b></div><div class="pill-card"><small>Desafios certos</small><b>${store.quiz.ok} / ${store.quiz.total}</b></div><div class="pill-card"><small>Favoritos</small><b>${store.fav.length}</b></div><div class="pill-card"><small>Cenários salvos</small><b>${Object.values(store.saved).reduce((s, a) => s + a.length, 0)}</b></div></div>
+      <div class="row2"><div class="pill-card"><small>Módulos explorados</small><b>${Object.keys(store.visited).length} / ${FV.modules.length}</b></div><div class="pill-card"><small>Desafios certos</small><b>${store.quiz.ok} / ${store.quiz.total}</b></div><div class="pill-card"><small>Dias seguidos</small><b>🔥 ${store.days.n} (recorde ${store.days.best})</b></div><div class="pill-card"><small>Curiosidades lidas</small><b>${Object.keys(store.curio).length} / ${CURIOS.length}</b></div><div class="pill-card"><small>Mitos desvendados</small><b>${store.myth.ok} / ${store.myth.total}</b></div><div class="pill-card"><small>Favoritos</small><b>${store.fav.length}</b></div><div class="pill-card"><small>Cenários salvos</small><b>${Object.values(store.saved).reduce((s, a) => s + a.length, 0)}</b></div></div>
       <div class="badges">${ACHIEVEMENTS.map(([id, ic, name, desc]) => `<div class="badge${store.ach[id] ? ' got' : ''}"><span class="b-ic">${ic}</span><b>${esc(name)}</b><span>${esc(desc)}</span>${store.ach[id] ? `<small>Conquistado em ${new Date(store.ach[id]).toLocaleDateString('pt-BR')}</small>` : '<small>Bloqueado</small>'}</div>`).join('')}</div>
       <p class="hint">O progresso fica salvo só neste navegador. <button class="link" id="resetAll">Apagar meu progresso</button></p>
       <div id="confirmBox"></div></section>`;
     $('#resetAll').onclick = () => {
       $('#confirmBox').innerHTML = `<div class="confirm"><p>Apagar XP, conquistas, favoritos, cenários e valores salvos? Isso não pode ser desfeito.</p><button class="btn danger" id="yes">Apagar tudo</button> <button class="btn ghost" id="no">Cancelar</button></div>`;
-      $('#yes').onclick = () => { const p = store.profile; store = blank(); store.profile = p; S.vals = {}; save(); renderXP(); route(); toast('Progresso apagado'); };
+      $('#yes').onclick = () => { const { profile, theme } = store; store = blank(); store.profile = profile; store.theme = theme; S.vals = {}; touchDay(); save(); renderXP(); route(); toast('Progresso apagado'); };
       $('#no').onclick = () => { $('#confirmBox').innerHTML = ''; };
     };
   }
@@ -796,10 +820,11 @@
   function closePalette() { $('#palette').classList.remove('open'); }
   let palSel = 0;
   function palItems(q) {
-    q = q.toLowerCase().trim();
+    q = norm(q);
     const all = [...TOOLS.map(t => ({ href: '#' + t[0], t: `${t[1]} ${t[2]}`, s: t[3] })), { href: '#inicio', t: '🏠 Início', s: 'Página inicial' }, { href: '#biblioteca', t: '🗂️ Biblioteca', s: 'Todas as simulações' },
-      ...FV.modules.map(m => ({ href: '#' + hashOf(m.id), t: `${m.icon} ${m.title}`, s: `${CATEGORIES[m.cat].short} · ${LEVELS[m.level].name}`, k: m.keywords || '' }))];
-    return all.filter(x => !q || (x.t + ' ' + x.s + ' ' + (x.k || '')).toLowerCase().includes(q)).slice(0, 12);
+      ...FV.modules.map(m => ({ href: '#' + hashOf(m.id), t: `${m.icon} ${m.title}`, s: `${CATEGORIES[m.cat].short} · ${LEVELS[m.level].name}`, k: m.keywords || '' })),
+      ...(q ? CURIOS.map(c => ({ href: '#curiosidades/' + c.id, t: `${c.icon} ${c.q}`, s: 'Curiosidade · ' + PLACES[c.place][1], k: c.concept })) : [])];
+    return all.filter(x => !q || norm(x.t + ' ' + x.s + ' ' + (x.k || '')).includes(q)).slice(0, 14);
   }
   function drawPal(q) {
     const items = palItems(q); palSel = Math.min(palSel, Math.max(0, items.length - 1));
@@ -807,7 +832,17 @@
   }
 
   /* ================= INICIALIZAÇÃO ================= */
+  /* Sequência de dias de uso (data local). */
+  function touchDay() {
+    const iso = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, now = new Date(), y = new Date(now); y.setDate(y.getDate() - 1);
+    const d = store.days; if (d.last === iso(now)) return;
+    d.n = d.last === iso(y) ? d.n + 1 : 1; d.last = iso(now); d.best = Math.max(d.best, d.n); save();
+  }
+  const THEMES = { auto: '🌓 Tema: automático', light: '☀️ Tema: claro', dark: '🌙 Tema: escuro' };
+  function applyTheme() { const r = document.documentElement; store.theme === 'auto' ? r.removeAttribute('data-theme') : r.setAttribute('data-theme', store.theme); $('#themeBtn').textContent = THEMES[store.theme] || THEMES.auto; }
   function boot() {
+    touchDay(); applyTheme();
+    $('#themeBtn').onclick = () => { const k = Object.keys(THEMES); store.theme = k[(k.indexOf(store.theme) + 1) % 3]; save(); applyTheme(); if (S.mod && S.tab === 'grafico') drawGraph(); };
     document.body.dataset.profile = store.profile;
     $$('#profileSeg button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.p === store.profile)); b.onclick = () => setProfile(b.dataset.p); });
     $('#sideQ').oninput = e => { S.sideQuery = e.target.value; renderSidebar(); };
