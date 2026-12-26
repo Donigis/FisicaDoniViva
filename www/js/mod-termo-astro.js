@@ -184,7 +184,7 @@ FV.register({
 });
 
 FV.register({
-  id: 'torricelli', cat: 5, level: 2, icon: '🪣', title: 'Tanque Furado (Torricelli & Bernoulli)',
+  id: 'torricelli', cat: 5, level: 2, icon: '🚰', title: 'Tanque Furado (Torricelli & Bernoulli)',
   subtitle: 'Com que velocidade a água sai por um furo, e até onde o jato vai?',
   keywords: 'torricelli bernoulli tanque furo jato vazao velocidade fluido hidrodinamica',
   tryIt: 'Ache a altura do furo que dá o maior alcance para um tanque cheio.',
