@@ -2,9 +2,9 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Física Viva</title>
-  <meta name="claude:search" content="Física Viva é um laboratório de física interativo em português com cerca de 50 simulações animadas, do dia a dia (conta de luz, frenagem, café esfriando) até relatividade, órbitas e átomo de Bohr. Cada simulação tem controles deslizantes, resultados ao vivo, explicações em três níveis (criança, estudante, avançado), gráfico de sensibilidade e desafios. Inclui resolvedor de fórmulas, calculadora científica, conversor de unidades, ajuste de curvas, tabelas de constantes e glossário. Parece um caderno de laboratório em papel milimetrado com um visor de instrumento escuro.">
+  <meta name="claude:search" content="Física Viva é um laboratório de física interativo em português com mais de 70 simulações animadas, do dia a dia (conta de luz, banho, panela de pressão, frenagem) até relatividade, órbitas e átomo de Bohr. Cada simulação tem controles deslizantes, resultados ao vivo, explicações em três níveis (criança, estudante, avançado), gráfico de sensibilidade e desafios. Traz cerca de 100 curiosidades do cotidiano com a conta resolvida, experimentos caseiros, jogo de mito ou verdade, trilhas temáticas e medições com os sensores do celular. Inclui resolvedor de fórmulas, calculadora científica, conversor de unidades, ajuste de curvas, tabelas de constantes e glossário. Parece um caderno de laboratório em papel milimetrado com um visor de instrumento escuro.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@
     <button class="icon-btn" id="menuBtn" aria-label="Abrir menu">☰</button>
     <a class="brand" href="#inicio" aria-label="Física Viva, início">
       <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2.2"/><ellipse cx="20" cy="20" rx="18" ry="7" fill="none" stroke="var(--accent)" stroke-width="2.2" transform="rotate(-30 20 20)"/><circle cx="20" cy="20" r="4" fill="var(--accent)"/></svg>
-      <span><b>Física Viva</b><small><span id="modCount">50</span> simulações</small></span>
+      <span><b>Física Viva</b><small><span id="modCount">74</span> simulações</small></span>
     </a>
     <button class="search-btn" id="searchBtn"><span>Buscar simulação ou ferramenta…</span><kbd>Ctrl K</kbd></button>
     <div class="seg" id="profileSeg" role="group" aria-label="Seu perfil">
@@ -32,6 +32,11 @@
       <nav class="side-tools">
         <a class="nav-tool" href="#inicio">🏠 Início</a>
         <a class="nav-tool" href="#biblioteca">🗂️ Biblioteca</a>
+        <a class="nav-tool" href="#curiosidades">❓ Por quê?</a>
+        <a class="nav-tool" href="#experimentos">🧪 Experimentos</a>
+        <a class="nav-tool" href="#sensores">📡 Sensores</a>
+        <a class="nav-tool" href="#mitos">🕵️ Mitos</a>
+        <a class="nav-tool" href="#trilhas">🥾 Trilhas</a>
         <a class="nav-tool" href="#resolvedor">🧮 Resolvedor</a>
         <a class="nav-tool" href="#calculadora">🖩 Calculadora</a>
         <a class="nav-tool" href="#conversor">⇄ Conversor</a>
@@ -40,6 +45,7 @@
         <a class="nav-tool" href="#glossario">📖 Glossário</a>
         <a class="nav-tool" href="#desafios">🎯 Desafios</a>
         <a class="nav-tool" href="#conquistas">🏅 Conquistas</a>
+        <button class="nav-tool" id="themeBtn" type="button">🌓 Tema</button>
       </nav>
       <div class="side-filter">
         <input class="inp" id="sideQ" type="search" placeholder="Filtrar simulações…" aria-label="Filtrar simulações">
@@ -56,6 +62,10 @@
     </main>
   </div>
 
+  <nav class="tabbar" aria-label="Navegação principal">
+    <a href="#inicio"><i>🏠</i>Início</a><a href="#biblioteca"><i>🗂️</i>Simular</a><a href="#curiosidades"><i>❓</i>Por quê?</a><a href="#sensores"><i>📡</i>Sensores</a><a href="#desafios"><i>🎯</i>Desafios</a>
+  </nav>
+
   <div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Busca rápida">
     <div class="pal-box"><input class="inp" id="palIn" placeholder="Digite: pêndulo, luz, órbita, conversor…" aria-label="Buscar"><div class="pal-list" id="palList"></div><p class="hint">↑ ↓ para navegar · Enter para abrir · Esc para fechar</p></div>
   </div>
@@ -67,7 +77,11 @@
   <script src="js/mod-mecanica.js"></script>
   <script src="js/mod-eletro-ondas.js"></script>
   <script src="js/mod-termo-astro.js"></script>
+  <script src="js/mod-cotidiano.js"></script>
+  <script src="js/mod-cotidiano2.js"></script>
   <script src="js/tools-data.js"></script>
+  <script src="js/curiosidades.js"></script>
+  <script src="js/views-extra.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
