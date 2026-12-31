@@ -13,7 +13,9 @@ const arquivos = listar(WWW), h = crypto.createHash('sha256'); for (const n of a
 fs.writeFileSync(path.join(WWW, 'sw.js'), `/* Gerado por scripts/sync-web.js: guarda o programa no aparelho para abrir sem internet (só no uso pelo navegador). */
 const NOME = 'fisica-don-viva-${versao}-${h.digest('hex').slice(0, 10)}';
 const ARQUIVOS = ${JSON.stringify(['./', ...arquivos])};
-self.addEventListener('install', e => e.waitUntil(caches.open(NOME).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
+// Internet ruim: tenta cada arquivo até 8 vezes antes de desistir
+const baixar = async (c, a) => { for (let n = 1; ; n++) try { const r = await fetch(new Request(a, { cache: 'reload' })); if (!r.ok) throw new Error(a + ': ' + r.status); return await c.put(a, r); } catch (erro) { if (n >= 8) throw erro; await new Promise(f => setTimeout(f, n * 400)); } };
+self.addEventListener('install', e => e.waitUntil(caches.open(NOME).then(c => Promise.all(ARQUIVOS.map(a => baixar(c, a)))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('fisica-don-viva-') && n !== NOME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
