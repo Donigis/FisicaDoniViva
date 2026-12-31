@@ -1,4 +1,4 @@
-/* Física Viva — reclassifica os 20 módulos originais (área, nível, texto avançado). */
+/* Física Don Viva — reclassifica os 20 módulos originais (área, nível, texto avançado). */
 'use strict';
 (function () {
   const META = {

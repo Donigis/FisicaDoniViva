@@ -1,0 +1,122 @@
+# =====================================================================
+#  GERAR APLICATIVOS — Física Don Viva (Android e iPhone)
+#  Roda a cada envio para a branch main ou pelo botão "Run workflow".
+#  Os arquivos ficam no fim da página da execução, em "Artifacts":
+#    · FisicaDonViva-<versão>.apk          → Android
+#    · FisicaDonViva-iPhone-<versão>.ipa   → iPhone (sem assinatura da Apple)
+#  Não mude o nome deste arquivo: o número da montagem voltaria para 1 e o
+#  Android não aceitaria instalar por cima.
+#  Precisa de dois segredos no repositório: CHAVE_BASE64 e CHAVE_SENHA.
+# =====================================================================
+name: Gerar aplicativos
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Android (APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testar cálculos, desenhos e links
+        run: node scripts/testar.js
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+
+      - name: Preparar a chave do aplicativo
+        env:
+          CHAVE_BASE64: ${{ secrets.CHAVE_BASE64 }}
+        run: |
+          test -n "$CHAVE_BASE64" || { echo "::error::Falta o segredo CHAVE_BASE64"; exit 1; }
+          echo "$CHAVE_BASE64" | base64 -d > "$RUNNER_TEMP/don.p12"
+
+      - name: Criar o projeto Android
+        run: |
+          rm -rf android
+          npx cap add android
+          node scripts/ajustar-android.js "${{ github.run_number }}"
+          npx --yes @capacitor/assets@3.0.5 generate --android \
+            --iconBackgroundColor '#08100e' --iconBackgroundColorDark '#08100e' \
+            --splashBackgroundColor '#08100e' --splashBackgroundColorDark '#08100e'
+          npx cap sync android
+
+      - name: Montar o APK
+        env:
+          CHAVE_ARQUIVO: ${{ runner.temp }}/don.p12
+          CHAVE_SENHA: ${{ secrets.CHAVE_SENHA }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          mkdir -p ../saida
+          cp app/build/outputs/apk/release/app-release.apk "../saida/FisicaDonViva-$(node -p "require('../package.json').version").apk"
+
+      - name: Conferir assinatura, versão e conteúdo
+        run: |
+          F="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$F/apksigner" verify --verbose --print-certs saida/*.apk
+          "$F/aapt" dump badging saida/*.apk | grep -E "^package|application-label:|sdkVersion|RECORD_AUDIO"
+          unzip -l saida/*.apk > lista.txt
+          grep -q "assets/public/js/views-don.js" lista.txt
+          grep -q "assets/public/lib/fontes/fontes.css" lista.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: saida/*.apk
+          if-no-files-found: error
+
+  iphone:
+    name: iPhone (IPA sem assinatura)
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+
+      - name: Criar o projeto do iPhone
+        run: |
+          rm -rf ios
+          npx cap add ios
+          npx --yes @capacitor/assets@3.0.5 generate --ios \
+            --iconBackgroundColor '#08100e' --iconBackgroundColorDark '#08100e' \
+            --splashBackgroundColor '#08100e' --splashBackgroundColorDark '#08100e'
+          npx cap sync ios
+          node scripts/ajustar-iphone.js "${{ github.run_number }}"
+
+      - name: Montar o aplicativo
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath montagem \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -40
+          VERSAO="$(node -p "require('./package.json').version")"
+          mkdir -p saida Payload
+          cp -R montagem/Build/Products/Release-iphoneos/App.app Payload/
+          test -f Payload/App.app/public/js/views-don.js
+          zip -qry "saida/FisicaDonViva-iPhone-$VERSAO.ipa" Payload
+          plutil -p Payload/App.app/Info.plist | grep -E "CFBundle(DisplayName|Identifier|ShortVersion|Version)|MinimumOS|UsageDescription"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone
+          path: saida/*.ipa
+          if-no-files-found: error

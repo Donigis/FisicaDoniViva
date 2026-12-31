@@ -1,4 +1,4 @@
-/* Física Viva — núcleo: constantes, formatação, registro de módulos. */
+/* Física Don Viva — núcleo: constantes, formatação, registro de módulos. */
 'use strict';
 
 const PHYS = {

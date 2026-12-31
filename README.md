@@ -1,79 +1,40 @@
-# Física Viva — app para celular (Android)
+# Física Don Viva™
 
-Esta pasta é o app de celular do Física Viva. Ela já contém uma cópia do site em `www/`
-e é compilada automaticamente pelo **GitHub Actions**, sem precisar de Android Studio no seu computador.
+Laboratório de física em português para Android, iPhone e computador: 90 simulações interativas, 127 perguntas
+do dia a dia com a conta feita, 35 experimentos caseiros, 20 truques com o segredo explicado, o Parque da Física,
+a conta de luz da casa, mitos, trilhas, resolvedor de fórmulas e medições com os sensores do celular.
 
-## Como compilar no GitHub
+Funciona sem internet. O microfone só é pedido na tela *Sensores → Som* e o áudio não sai do aparelho.
 
-1. Crie um repositório novo no GitHub (pode ser privado), por exemplo `fisica-viva-celular`.
-2. Envie **o conteúdo desta pasta `celular/`** como raiz do repositório
-   (a pasta `.github` precisa ficar na raiz do repositório para o GitHub encontrar o workflow).
-   - Pelo site: em *Add file → Upload files*, arraste tudo o que está dentro de `celular/`
-     (ative a exibição de arquivos ocultos no Windows para ver a pasta `.github`).
-   - Ou pelo Git:
-     ```
-     cd celular
-     git init -b main
-     git add .
-     git commit -m "App Física Viva para celular"
-     git remote add origin https://github.com/SEU-USUARIO/fisica-viva-celular.git
-     git push -u origin main
-     ```
-3. Abra a aba **Actions** do repositório. A compilação “Compilar app Android” começa sozinha (≈ 5 minutos).
-4. Quando terminar, clique na execução e baixe **FisicaViva-android** em *Artifacts*.
-   Dentro do zip está `FisicaViva-debug.apk`.
-5. Copie o APK para o celular e instale (o Android pedirá para permitir “instalar apps desconhecidos”).
+## Como os aplicativos são gerados
 
-Para rodar de novo sem mudar nada: *Actions → Compilar app Android → Run workflow*.
+O GitHub Actions (`.github/workflows/gerar-aplicativos.yml`) testa os cálculos e monta o APK do Android e o IPA
+(sem assinatura) do iPhone. Os arquivos aparecem em *Artifacts*, no fim da página da execução.
+O APK precisa de dois segredos no repositório: `CHAVE_BASE64` e `CHAVE_SENHA`. A chave fica só na pasta `chave/`
+do computador do dono e nunca vai para o GitHub.
 
-### Publicar uma versão em Releases
+## Mudar o programa
 
-Crie uma tag que comece com `v` (ex.: `v1.0.0`). O workflow anexa os arquivos à página *Releases*.
-Antes, aumente `"version"` no `package.json`; ela vira o *versionName* do app.
-
-## Atualizar o app quando o site mudar
-
-O site original fica na pasta-mãe (`FisicaViva/index.html`, `css/`, `js/`). Depois de alterá-lo:
+O programa fica na pasta de cima (`index.html`, `css/`, `js/`, `lib/`, `icones/`). Depois de alterar:
 
 ```
 cd celular
 npm run sync-web
+npm test
 ```
 
-Isso copia o site para `celular/www/`. Envie as mudanças ao GitHub e um novo APK é gerado.
-
-## Versão assinada para a Play Store (opcional)
-
-O APK de teste (debug) serve para instalar à mão. Para a Play Store é preciso um arquivo assinado (`.aab`).
-Crie uma chave uma única vez (precisa do Java instalado) e **guarde-a bem: sem ela você não consegue atualizar o app na loja**:
-
-```
-keytool -genkey -v -keystore fisicaviva.keystore -alias fisicaviva -keyalg RSA -keysize 2048 -validity 10000
-```
-
-No GitHub, em *Settings → Secrets and variables → Actions*, cadastre:
-
-| Segredo | Valor |
-|---|---|
-| `ANDROID_KEYSTORE_BASE64` | conteúdo do keystore em base64 (PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("fisicaviva.keystore"))`) |
-| `ANDROID_KEYSTORE_PASSWORD` | senha do keystore |
-| `ANDROID_KEY_ALIAS` | `fisicaviva` |
-| `ANDROID_KEY_PASSWORD` | senha da chave |
-
-Com os segredos cadastrados, cada compilação gera também `FisicaViva.apk` e `FisicaViva.aab` assinados.
-O arquivo `.keystore` nunca deve ir para o repositório (o `.gitignore` já o bloqueia).
-
-## O que tem aqui
+`sync-web` copia tudo para `www/` e gera `FisicaDonViva.html` (versão em um arquivo só).
+A versão precisa ser igual em `js/marca.js`, `celular/package.json` e `computador/package.json`.
 
 | Arquivo | Para que serve |
 |---|---|
-| `www/` | cópia do site que roda dentro do app |
-| `capacitor.config.json` | nome do app (`Física Viva`) e identificador (`br.com.fisicaviva.app`) |
-| `assets/` | ícone e tela de abertura; os tamanhos do Android são gerados na compilação |
-| `scripts/sync-web.js` | copia o site da pasta-mãe para `www/` |
-| `scripts/gerar-icones.ps1` | redesenha os PNGs de `assets/` a partir do logo |
-| `.github/workflows/android.yml` | receita de compilação usada pelo GitHub |
+| `www/js/marca.js` | nome, versão e aviso da marca |
+| `www/js/abertura.js` | abertura animada |
+| `www/js/mod-*.js`, `legacy*.js` | as simulações (`compute` calcula, `draw` desenha) |
+| `www/js/curiosidades.js`, `extras-don.js` | perguntas, experimentos, truques, mitos e trilhas |
+| `www/js/views-don.js` | Truques, Parque da Física e Conta da casa |
+| `www/js/app.js` | navegação, gráficos, desafios e ferramentas |
+| `scripts/testar.js` | testes: cálculo, desenho, valores de referência e links |
+| `scripts/ajustar-android.js`, `ajustar-iphone.js` | versão, permissões, ícone e assinatura |
 
-A pasta `android/` não fica no repositório: o GitHub a cria a cada compilação com o Capacitor.
-
-Observação: as fontes do site vêm do Google Fonts. Sem internet, o app funciona normalmente, mas com as fontes padrão do celular.
+© 2026 Don. Todos os direitos reservados.

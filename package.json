@@ -1,22 +1,21 @@
 {
-  "name": "fisica-viva-celular",
-  "version": "1.0.0",
-  "description": "Física Viva para celular (Android), empacotado com Capacitor.",
+  "name": "fisica-don-viva-celular",
+  "version": "3.0.0",
+  "description": "Física Don Viva para celular (Android e iPhone), empacotada com Capacitor.",
   "private": true,
+  "author": "Don",
+  "license": "UNLICENSED",
   "scripts": {
     "sync-web": "node scripts/sync-web.js",
-    "android:add": "cap add android",
-    "android:icons": "capacitor-assets generate --android",
-    "android:sync": "cap sync android",
-    "android:open": "cap open android"
+    "test": "node scripts/testar.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/app": "^7.0.0",
-    "@capacitor/core": "^7.0.0"
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
   },
   "devDependencies": {
-    "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^7.0.0"
   }
 }

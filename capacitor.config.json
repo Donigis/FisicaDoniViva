@@ -1,9 +1,13 @@
 {
-  "appId": "br.com.fisicaviva.app",
-  "appName": "Física Viva",
+  "appId": "br.com.don.fisicaviva",
+  "appName": "Don Viva",
   "webDir": "www",
+  "backgroundColor": "#08100e",
   "android": {
-    "backgroundColor": "#141d1a",
-    "adjustMarginsForEdgeToEdge": "auto"
+    "adjustMarginsForEdgeToEdge": "auto",
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
   }
 }

@@ -1,0 +1,11 @@
+node_modules/
+android/
+ios/
+saida/
+montagem/
+Payload/
+# A chave que assina o aplicativo nunca vai para o GitHub
+chave/
+*.keystore
+*.jks
+*.p12

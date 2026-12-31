@@ -1,0 +1,37 @@
+# =====================================================================
+#  PUBLICAR O SITE — o mesmo programa, aberto pelo navegador.
+#  É o jeito grátis de ter no iPhone: abrir no Safari → Compartilhar →
+#  "Adicionar à Tela de Início". Depois da primeira vez, abre sem internet.
+#  Precisa do GitHub Pages ligado em: Settings → Pages → Source: GitHub Actions
+# =====================================================================
+name: Publicar o site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.p.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+      - id: p
+        uses: actions/deploy-pages@v4

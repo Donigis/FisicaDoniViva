@@ -1,4 +1,4 @@
-/* Física Viva — novos módulos: Eletricidade & Magnetismo, Ondas & Óptica. */
+/* Física Don Viva — novos módulos: Eletricidade & Magnetismo, Ondas & Óptica. */
 'use strict';
 
 FV.register({
@@ -195,6 +195,7 @@ FV.register({
   id: 'cordas', cat: 4, level: 2, icon: '🎸', title: 'Cordas Vibrantes & Notas Musicais',
   subtitle: 'Ondas estacionárias, harmônicos e a nota que o violão toca.',
   keywords: 'corda violao guitarra harmonico onda estacionaria frequencia nota musical tensao',
+  tone: v => v.n * Math.sqrt(v.T / (v.mu / 1000)) / (2 * v.L),
   tryIt: 'Aperte a tarraxa (mais tensão) e veja a nota subir. Dobre a tensão: sobe √2.',
   presets: [
     { name: 'Violão — corda Mi (aguda)', values: { L: 0.65, T: 70, mu: 0.4, n: 1 } },

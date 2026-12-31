@@ -1,4 +1,4 @@
-/* Física Viva — 20 módulos originais (preservados), registrados no novo motor. */
+/* Física Don Viva — 20 módulos originais (preservados), registrados no novo motor. */
 'use strict';
 FV.legacy = [
       /* -----------------------------------------------------------------------
@@ -1247,7 +1247,7 @@ FV.legacy = [
           const subPct = boia ? (v.rhoObj / v.rhoLiq) * 100 : 100;
           return {
             results: [
-              { label: 'Resultado', value: boia ? 'BOIA! 🛟' : 'AFUNDA! ⚓', sub: `${fmtNum(subPct, 1)}% submerso`, primary: true },
+              { label: 'Resultado', value: boia ? 'BOIA! 🏊' : 'AFUNDA! ⚓', sub: `${fmtNum(subPct, 1)}% submerso`, primary: true },
               { label: 'Peso do Objeto', value: `${fmtNum(peso, 1)} N`, sub: `Massa: ${fmtNum(massa, 1)} kg` },
               { label: 'Empuxo Máximo', value: `${fmtNum(empuxoMax, 1)} N`, sub: `ρ_líq = ${v.rhoLiq} kg/m³` }
             ],

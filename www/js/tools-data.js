@@ -1,9 +1,9 @@
-/* Física Viva — dados das ferramentas: fórmulas, unidades, tabelas, glossário, conquistas. */
+/* Física Don Viva — dados das ferramentas: fórmulas, unidades, tabelas, glossário, conquistas. */
 'use strict';
 
 /* Resolvedor: [nome, área, fórmula exibida, variáveis "chave:rótulo:unidade:padrão|…", resíduo(o) = lado esquerdo − lado direito] */
 const FORMULAS = [
-  ['Velocidade média', 'Mecânica', 'v = Δs / Δt', 'v:Velocidade média:m/s:20|d:Deslocamento:m:100|t:Tempo:s:5', o => o.v * o.t - o.d],
+  ['Velocidade média', 'Mecânica', 'v = Δs / Δt', 'v:Velocidade média:m/s:|d:Deslocamento:m:100|t:Tempo:s:5', o => o.v * o.t - o.d],
   ['MRUV — velocidade', 'Mecânica', 'v = v₀ + a·t', 'v:Velocidade final:m/s:|v0:Velocidade inicial:m/s:0|a:Aceleração:m/s²:2|t:Tempo:s:10', o => o.v - (o.v0 + o.a * o.t)],
   ['MRUV — deslocamento', 'Mecânica', 'Δs = v₀·t + ½·a·t²', 'd:Deslocamento:m:|v0:Velocidade inicial:m/s:0|a:Aceleração:m/s²:2|t:Tempo:s:10', o => o.d - (o.v0 * o.t + 0.5 * o.a * o.t * o.t)],
   ['Torricelli', 'Mecânica', 'v² = v₀² + 2·a·Δs', 'v:Velocidade final:m/s:|v0:Velocidade inicial:m/s:0|a:Aceleração:m/s²:9.81|d:Deslocamento:m:20', o => o.v * o.v - (o.v0 * o.v0 + 2 * o.a * o.d)],

@@ -1,4 +1,4 @@
-/* Física Viva — novos módulos: Dia a Dia e Mecânica. */
+/* Física Don Viva — novos módulos: Dia a Dia e Mecânica. */
 'use strict';
 const G_OPTS = [
   { label: 'Terra (9,81 m/s²)', value: 9.81 }, { label: 'Lua (1,62 m/s²)', value: 1.62 },
