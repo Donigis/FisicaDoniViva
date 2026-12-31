@@ -8,7 +8,7 @@ if (!(n > 0)) { console.error('ERRO: falta o número da montagem.'); process.exi
 const versao = require('../package.json').version, RAIZ = path.resolve(__dirname, '..'), APP = path.join(RAIZ, 'ios', 'App');
 const mudar = (arq, trocas) => {
   let t = fs.readFileSync(arq, 'utf8');
-  for (const [de, para] of trocas) { const antes = t; t = t.replace(de, para); if (t === antes) { console.error(`ERRO: não encontrei em ${path.basename(arq)}: ${de}`); process.exit(1); } }
+  for (const [de, para] of trocas) { if (typeof de === 'string' ? !t.includes(de) : t.search(de) < 0) { console.error(`ERRO: não encontrei em ${path.basename(arq)}: ${de}`); process.exit(1); } t = t.replace(de, para); }
   fs.writeFileSync(arq, t);
 };
 mudar(path.join(APP, 'App.xcodeproj', 'project.pbxproj'), [
